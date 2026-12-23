@@ -93,12 +93,12 @@ export async function recap(category: "pengurus" | "anggota") {
   const sessions = await db.select().from(s)
     .where(and(eq(s.category, category), inArray(s.status, ["closed", "published"])))
     .orderBy(asc(s.eventDate), asc(s.opensAt));
-  const people = await db.select().from(p).where(eq(p.category, category)).orderBy(asc(p.name));
+  const people = await db.select().from(p).orderBy(asc(p.name));
   const records = sessions.length
     ? await db.select().from(r).where(inArray(r.sessionId, sessions.map((x) => x.id))) : [];
   const map = new Map(records.map((x) => [x.participantId + x.sessionId, x.attendanceStatus]));
   const rows = people
     .map((x) => ({ ...x, marks: sessions.map((q) => map.get(x.id + q.id) ?? null) }))
-    .filter((x) => x.isActive || x.marks.some(Boolean));
+    .filter((x) => (x.category === category && x.isActive) || x.marks.some(Boolean));
   return { sessions, rows };
 }

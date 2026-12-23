@@ -1,5 +1,4 @@
 import { asc, ilike, or } from "drizzle-orm";
-import Link from "next/link";
 import { db } from "@/db";
 import { participants as t } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -47,7 +46,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
                         <td><span className={`badge ${p.isActive ? "" : "!bg-gray-200 !text-gray-600"}`}>{p.isActive ? "Aktif" : "Nonaktif"}</span></td>
                         <td className="w-px">
                           <div className="flex gap-1">
-                            <Link title="Ubah" aria-label={`Ubah ${p.name}`} className="icon-btn btn-ghost" href={`/dashboard/peserta/${p.id}`}><Icon name="edit" /></Link>
+                            <button type="button" popoverTarget={`edit-${p.id}`} title="Ubah" aria-label={`Ubah ${p.name}`} className="icon-btn btn-ghost"><Icon name="edit" /></button>
+                            <div id={`edit-${p.id}`} popover="auto" className="m-auto w-[min(22rem,92vw)] rounded-2xl p-4 shadow-2xl backdrop:bg-black/40">
+                              <h2 className="mb-3 font-bold">Ubah peserta</h2>
+                              <form action={saveParticipant.bind(null, p.id)} className="space-y-3">
+                                <Fields p={p} />
+                                <div className="flex justify-end gap-2">
+                                  <button type="button" popoverTarget={`edit-${p.id}`} popoverTargetAction="hide" className="btn-ghost">Batal</button>
+                                  <button>Simpan</button>
+                                </div>
+                              </form>
+                            </div>
                             {p.isActive ? (
                               <>
                                 <button type="button" popoverTarget={`off-${p.id}`} title="Nonaktifkan" aria-label={`Nonaktifkan ${p.name}`} className="icon-btn !bg-red-50 !text-red-700"><Icon name="power" /></button>

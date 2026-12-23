@@ -7,6 +7,7 @@ const paths = {
   power: "M12 3v9M7 6a8 8 0 1010 0",
   check: "M5 13l4 4L19 7",
   logout: "M10 4H4v16h6M15 8l4 4-4 4M19 12H9",
+  trash: "M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6",
 };
 
 export function Icon({ name }: { name: keyof typeof paths }) {

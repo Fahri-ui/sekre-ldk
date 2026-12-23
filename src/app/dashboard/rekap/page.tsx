@@ -73,8 +73,8 @@ export default async function Page() {
   const metrics = [
     ["Kehadiran", percent(n(all, "H"), all.length), "dari status terisi"],
     ["Kegiatan", sessions.length, `${active.length} sedang berlangsung`],
-    ["Pengurus", data[0].rows.filter((x) => x.isActive).length, "aktif"],
-    ["Anggota", data[1].rows.filter((x) => x.isActive).length, "aktif"],
+    ["Pengurus", data[0].rows.filter((x) => x.isActive && x.category === "pengurus").length, "aktif"],
+    ["Anggota", data[1].rows.filter((x) => x.isActive && x.category === "anggota").length, "aktif"],
   ];
 
   return (

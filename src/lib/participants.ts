@@ -25,18 +25,16 @@ export async function saveParticipant(id: string | null, form: FormData) {
   const back = id ? `${LIST}/${id}` : LIST;
   const parsed = input.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(`${back}?error=data`);
-  const { name, nim, position } = parsed.data;
-  let { category } = parsed.data;
-  let code: string | null = null;
-  if (id) {
-    // kategori tidak bisa diubah setelah dibuat
-    const [old] = await db.select().from(participants).where(eq(participants.id, id));
-    if (!old) redirect(LIST);
-    category = old.category;
-    code = old.memberCode;
-  }
+  const { name, nim, position, category } = parsed.data;
   const pengurus = category === "pengurus";
   if (pengurus && !nim) redirect(`${back}?error=nim`);
+  if (!pengurus && position) redirect(`${back}?error=jabatan`);
+  let code: string | null = null;
+  if (id) {
+    const [old] = await db.select().from(participants).where(eq(participants.id, id));
+    if (!old) redirect(LIST);
+    code = old.memberCode;
+  }
   const data = {
     name, category,
     nim: pengurus ? nim : null,
