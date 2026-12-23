@@ -18,7 +18,7 @@ export default async function Page() {
   const now = Date.now();
   const n = (list: (string | null)[], c: string) => list.filter((m) => m === c).length;
   const all = data.flatMap((d) => d.rows.flatMap((x) => x.marks)).filter(Boolean);
-  const sessions = data.flatMap((d) => d.sessions);
+  const sessions = [...new Map(data.flatMap((d) => d.sessions).map((s) => [s.id, s])).values()];
 
   const active = sessions
     .filter((s) => s.status === "published" && s.opensAt!.getTime() <= now && s.closesAt!.getTime() > now)

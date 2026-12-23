@@ -23,11 +23,12 @@ export async function closeExpired() {
 }
 
 export async function createActivity(userId: string, v: {
-  title: string; category: "pengurus" | "anggota"; eventDate: string; opensAt: Date; closesAt: Date;
+  title: string; category: "pengurus" | "anggota" | "semua"; eventDate: string; opensAt: Date; closesAt: Date;
 }) {
   const id = crypto.randomUUID();
   await db.transaction(async (tx) => {
-    const people = await tx.select().from(p).where(and(eq(p.category, v.category), eq(p.isActive, true)));
+      const people = await tx.select().from(p).where(and(
+        v.category === "semua" ? undefined : eq(p.category, v.category), eq(p.isActive, true)));
     await tx.insert(s).values({ ...v, id, createdBy: userId, tokenHash: hashToken(tokenFor(id)) });
     if (people.length)
       await tx.insert(r).values(people.map((x) => ({
@@ -46,18 +47,22 @@ export async function findByToken(token: string) {
 export const isOpen = (x: typeof s.$inferSelect) =>
   x.status === "published" && new Date() >= x.opensAt! && new Date() < x.closesAt!;
 
-export async function submit(token: string, identifier: string, status: string, reason: string) {
+// Abaikan huruf besar/kecil, tanda baca, spasi ganda, dan gelar setelah koma
+const normName = (v: string) => v.split(",")[0].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+export async function submit(token: string, name: string, status: string, reason: string) {
   const session = await findByToken(token);
   if (!session || !isOpen(session)) return "tutup";
   if (!["H", "I", "S", "A"].includes(status)) return "status";
   if (status === "I" && !reason.trim()) return "alasan";
-  const who = and(eq(r.sessionId, session.id), sql`upper(${r.participantIdentifier}) = ${identifier.trim().toUpperCase()}`);
-  const [record] = await db.select().from(r).where(who);
-  if (!record) return "identitas";
+  const list = await db.select({ id: r.id, name: r.participantName }).from(r).where(eq(r.sessionId, session.id));
+  const found = list.filter((x) => normName(x.name) === normName(name));
+  if (!found.length) return "identitas";
+  if (found.length > 1) return "kembar";
   // Syarat status NULL di query yang sama mencegah absensi ganda
   const saved = await db.update(r)
     .set({ attendanceStatus: status, reason: reason.trim().slice(0, 500) || null, source: "link", submittedAt: new Date() })
-    .where(and(eq(r.id, record.id), isNull(r.attendanceStatus))).returning({ id: r.id });
+    .where(and(eq(r.id, found[0].id), isNull(r.attendanceStatus))).returning({ id: r.id });
   return saved.length ? "ok" : "ganda";
 }
 
@@ -91,14 +96,17 @@ export async function cancel(userId: string, sessionId: string) {
 // Data untuk rekap dan export: hanya kegiatan closed/published
 export async function recap(category: "pengurus" | "anggota") {
   const sessions = await db.select().from(s)
-    .where(and(eq(s.category, category), inArray(s.status, ["closed", "published"])))
+    .where(and(inArray(s.category, [category, "semua"]), inArray(s.status, ["closed", "published"])))
     .orderBy(asc(s.eventDate), asc(s.opensAt));
   const people = await db.select().from(p).orderBy(asc(p.name));
   const records = sessions.length
     ? await db.select().from(r).where(inArray(r.sessionId, sessions.map((x) => x.id))) : [];
   const map = new Map(records.map((x) => [x.participantId + x.sessionId, x.attendanceStatus]));
   const rows = people
-    .map((x) => ({ ...x, marks: sessions.map((q) => map.get(x.id + q.id) ?? null) }))
+    .map((x) => ({
+      ...x,
+      marks: sessions.map((q) => q.category === "semua" && x.category !== category ? null : map.get(x.id + q.id) ?? null),
+    }))
     .filter((x) => (x.category === category && x.isActive) || x.marks.some(Boolean));
   return { sessions, rows };
 }

@@ -10,7 +10,7 @@ import { Icon } from "../ui";
 
 const input = z.object({
   title: z.string().trim().min(1).max(200),
-  category: z.enum(["pengurus", "anggota"]),
+  category: z.enum(["pengurus", "anggota", "semua"]),
   eventDate: z.iso.date(),
   opensAt: z.string().min(16), closesAt: z.string().min(16),
 });
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         <form action={create} className="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2">
           {error && <p role="alert" className="text-red-700 sm:col-span-2">Lengkapi data. Waktu tutup harus setelah waktu buka dan belum lewat.</p>}
           <label className="block sm:col-span-2">Judul<input name="title" required /></label>
-          <label className="block">Kategori<select name="category"><option value="pengurus">Pengurus</option><option value="anggota">Anggota</option></select></label>
+          <label className="block">Kategori<select name="category"><option value="pengurus">Pengurus</option><option value="anggota">Anggota</option><option value="semua">Semua</option></select></label>
           <label className="block">Tanggal<input type="date" name="eventDate" required /></label>
           <label className="block">Buka (WIB)<input type="datetime-local" name="opensAt" required /></label>
           <label className="block">Tutup (WIB)<input type="datetime-local" name="closesAt" required /></label>

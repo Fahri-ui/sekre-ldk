@@ -4,7 +4,7 @@ import {
   timestamp, unique, uuid, varchar,
 } from "drizzle-orm/pg-core";
 
-export const category = pgEnum("category", ["pengurus", "anggota"]);
+export const category = pgEnum("category", ["pengurus", "anggota", "semua"]);
 export const sessionStatus = pgEnum("session_status", ["draft", "published", "closed", "cancelled"]);
 
 const id = () => uuid().primaryKey().defaultRandom();
