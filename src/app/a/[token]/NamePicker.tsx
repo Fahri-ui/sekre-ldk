@@ -28,7 +28,7 @@ export default function NamePicker({ names }: { names: string[] }) {
           ))}
           {!found.length && <li className="p-3 text-sm text-gray-500">{names.length ? "Nama tidak ditemukan." : "Kegiatan ini belum punya peserta."}</li>}
         </ul>
-      )}
+      )}  
     </div>
   );
 }

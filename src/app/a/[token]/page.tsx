@@ -70,12 +70,12 @@ export default async function Page({ params, searchParams }: {
             <div className="space-y-4">
               <div>
                 <p className={s.kicker}>Form Absensi</p>
-                <p className="text-lg font-bold">Assalamu’alaikum</p>
+                {/* <p className="text-lg font-bold">Assalamu’alaikum</p> */}
               </div>
               {hasil && <p role="alert" className="text-red-700">{messages[hasil]}</p>}
               {open ? (
                 <form action={send.bind(null, token)} className="space-y-4"><AttendanceFields names={names} /></form>
-              ) : <p>{x ? "Absensi tidak sedang dibuka." : "Periksa kembali link dari sekretaris."}</p>}
+              ) : <p>{x ? "Absensi belum dibuka atau ditutup." : "Periksa kembali link dari sekretaris."}</p>}
             </div>
           )}
         </section>
