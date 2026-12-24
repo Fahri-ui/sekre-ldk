@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { attendanceRecords as r } from "@/db/schema";
 import { findByToken, isOpen, submit, wib } from "@/lib/core";
+import s from "../../login/login.module.css";
 import AttendanceFields from "./AttendanceFields";
+import Countdown from "./Countdown";
 
 const messages: Record<string, string> = {
   ok: "Absensi tersimpan. Jazakumullahu khairan.", tutup: "Absensi tidak sedang dibuka.",
@@ -41,23 +43,40 @@ export default async function Page({ params, searchParams }: {
     ? (await db.select({ name: r.participantName }).from(r).where(eq(r.sessionId, x.id)).orderBy(r.participantName)).map((v) => v.name)
     : [];
   return (
-    <main className="flex min-h-dvh items-start justify-center md:items-center md:p-6">
-      <div className="w-full max-w-4xl overflow-hidden bg-white shadow-xl md:grid md:grid-cols-2 md:rounded-3xl">
-        <header className="flex flex-col justify-center bg-gradient-to-br from-emerald-700 to-emerald-950 p-6 text-white md:p-10">
-          <p className="text-sm font-semibold text-gold">LDK Uswatun Hasanah</p>
-          <h1 className="mt-2 break-words text-2xl font-bold !text-white md:text-4xl">{x?.title ?? "Link tidak ditemukan"}</h1>
-          {x && <p className="mt-3 text-sm text-emerald-100"><span className="capitalize">{x.category}</span><br />{wib(x.opensAt)} sampai {wib(x.closesAt)}</p>}
+    <main className={s.page}>
+      <div className={s.glow} aria-hidden="true" />
+      <div className={s.shell}>
+        <header className={s.hero}>
+          <svg viewBox="0 0 100 100" className="size-20 text-gold md:size-40" fill="none" stroke="currentColor" aria-hidden="true">
+            <g className={s.spin} style={{ transformOrigin: "50px 50px" }}>
+              <circle cx="50" cy="50" r="47" strokeDasharray="2 4" />
+              <path d="M24 24h52v52H24zM50 13l37 37-37 37-37-37z" />
+            </g>
+            <circle cx="50" cy="50" r="9" fill="currentColor" className={s.pulse} />
+          </svg>
+          <p className={s.tagline}>LDK Uswatun Hasanah</p>
+          <h1 className="mt-1 break-words text-2xl font-bold !text-white md:text-3xl">{x?.title ?? "Link tidak ditemukan"}</h1>
+          {x && <p className="mt-2 text-sm capitalize text-emerald-100">{x.category}</p>}
+          {x && <p className="text-xs text-emerald-100">{wib(x.opensAt)} sampai {wib(x.closesAt)}</p>}
+          {open && <Countdown end={x.closesAt!.getTime()} />}
         </header>
-        <section className="space-y-4 p-5 md:p-8">
+        <section className={`${s.panel} ${hasil && hasil !== "ok" ? s.shake : ""}`}>
           {hasil === "ok" ? (
-            <div role="status" className="!p-6 text-center"><p className="text-5xl" aria-hidden="true">✅</p><p className="mt-3 font-bold">{messages.ok}</p></div>
+            <div role="status" className="!p-8 text-center">
+              <p className="mx-auto flex size-20 items-center justify-center rounded-full bg-emerald-600 text-4xl text-white motion-safe:animate-bounce" aria-hidden="true">✓</p>
+              <p className="mt-4 font-bold">{messages.ok}</p>
+            </div>
           ) : (
-            <>
+            <div className="space-y-4">
+              <div>
+                <p className={s.kicker}>Form Absensi</p>
+                <p className="text-lg font-bold">Assalamu’alaikum</p>
+              </div>
               {hasil && <p role="alert" className="text-red-700">{messages[hasil]}</p>}
               {open ? (
                 <form action={send.bind(null, token)} className="space-y-4"><AttendanceFields names={names} /></form>
               ) : <p>{x ? "Absensi tidak sedang dibuka." : "Periksa kembali link dari sekretaris."}</p>}
-            </>
+            </div>
           )}
         </section>
       </div>
