@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { createSession } from "@/lib/auth";
 import { PasswordField, SubmitButton } from "./Controls";
 import s from "./login.module.css";
+import Image from "next/image";
 
 async function login(form: FormData) {
   "use server";
@@ -17,22 +18,6 @@ async function login(form: FormData) {
   redirect("/dashboard/rekap");
 }
 
-function Ornament() {
-  return (
-    <svg viewBox="0 0 200 200" className={s.ornament} fill="none" stroke="currentColor" aria-hidden="true">
-      <g className={s.spin}>
-        <circle cx="100" cy="100" r="96" strokeDasharray="2 6" />
-        <path d="M45 45h110v110H45zM100 22l78 78-78 78-78-78z" />
-      </g>
-      <g className={s.spinBack}>
-        <circle cx="100" cy="100" r="54" />
-        <path d="M62 62h76v76H62zM100 46l54 54-54 54-54-54z" />
-      </g>
-      <circle cx="100" cy="100" r="14" fill="currentColor" className={s.pulse} />
-    </svg>
-  );
-}
-
 export default async function Login({ searchParams }: { searchParams: Promise<{ gagal?: string }> }) {
   const { gagal } = await searchParams;
   return (
@@ -40,7 +25,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <div className={s.glow} aria-hidden="true" />
       <div className={s.shell}>
         <section className={s.hero}>
-          <Ornament />
+          <Image src="/logo-ldk.png" alt="Logo LDK" width={600} height={380} priority className={s.logo} />
           <p className={s.brand}>LDK Uswatun Hasanah</p>
           <p className={s.tagline}>Sistem Absensi Digital</p>
         </section>

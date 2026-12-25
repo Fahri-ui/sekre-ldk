@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* @theme {
+  --color-gold: #d4b036;
+  --color-emerald-50: #f3f8ec;
+  --color-emerald-100: #e3efd8;
+  --color-emerald-200: #c5dfb8;
+  --color-emerald-300: #9cc98f;
+  --color-emerald-400: #5fa552;
+  --color-emerald-500: #2f8a25;
+  --color-emerald-600: #137210;
+  --color-emerald-700: #085c06;
+  --color-emerald-800: #074d05;
+  --color-emerald-900: #063b05;
+  --color-emerald-950: #042603;
+} */
+
 @theme { --color-gold: #c8a45c; }
 
 @layer base {
@@ -8,6 +23,11 @@
     font-family: var(--font-jakarta), sans-serif;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23047857' stroke-opacity='.07'%3E%3Cpath d='M16 16h24v24H16zM28 11l17 17-17 17-17-17z'/%3E%3C/svg%3E"), linear-gradient(160deg, #e7f5ed, #fbfdfb 45%, #f1f8f3) fixed;
   }
+  /* body {
+    @apply min-h-screen text-emerald-950 antialiased;
+    font-family: var(--font-jakarta), sans-serif;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23085c06' stroke-opacity='.06'%3E%3Cpath d='M16 16h24v24H16zM28 11l17 17-17 17-17-17z'/%3E%3C/svg%3E"), #feffef fixed;
+  } */
   h1 { @apply tracking-tight text-emerald-900; }
   h1::after { content: ""; @apply mt-1 block h-1 w-10 rounded-full bg-gold; }
   label { @apply text-sm font-medium text-gray-700; }

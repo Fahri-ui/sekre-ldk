@@ -6,7 +6,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { attendanceRecords as r, attendanceSessions as s, auditLogs as a } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
-import { cancel, closeExpired, correct, tokenFor, wib } from "@/lib/core";
+import { cancel, closeExpired, correct, percent, tokenFor, wib } from "@/lib/core";
+import { RecordList, ShareLink } from "./Tools";
 
 async function publish(id: string) {
   "use server";
@@ -32,14 +33,7 @@ async function save(sessionId: string, recordId: string, form: FormData) {
   redirect(`/dashboard/kegiatan/${sessionId}`);
 }
 
-const box = "rounded-2xl border border-emerald-900/10 bg-white p-3 shadow-sm";
-const pill = "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold";
-const sessionColor = {
-  draft: "bg-gray-100 text-gray-700",
-  published: "bg-emerald-100 text-emerald-800",
-  closed: "bg-amber-100 text-amber-800",
-  cancelled: "bg-red-100 text-red-700",
-};
+const stateLabel = { draft: "Draft", published: "Terbit", closed: "Ditutup", cancelled: "Dibatalkan" };
 const marks = [
   ["H", "Hadir", "bg-emerald-100 text-emerald-800"],
   ["I", "Izin", "bg-amber-100 text-amber-800"],
@@ -61,22 +55,31 @@ export default async function Page({ params, searchParams }: {
     .innerJoin(r, eq(a.attendanceRecordId, r.id)).where(eq(r.sessionId, id)).orderBy(desc(a.createdAt)).limit(100);
   const h = await headers();
   const link = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/a/${tokenFor(id)}`;
+  const count = (code: string) => records.filter((p) => p.attendanceStatus === code).length;
+  const rate = percent(count("H"), records.length);
+
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-3 md:p-6">
-      <Link href="/dashboard/kegiatan" className="text-sm font-semibold text-emerald-700 hover:underline">← Kegiatan</Link>
-      <header className="space-y-2">
-        <h1 className="break-words text-2xl font-bold">{x.title}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-          <span className={`${pill} ${sessionColor[x.status]}`}>{x.status}</span>
-          <span className="capitalize">{x.category}</span>
-          <span>{x.eventDate.split("-").reverse().join("/")}</span>
-        </p>
-        <p className="text-sm text-gray-600">Buka {wib(x.opensAt)}, tutup {wib(x.closesAt)}</p>
+
+      <header className="space-y-3 rounded-3xl bg-gradient-to-br from-emerald-700 to-emerald-950 p-5 text-white shadow-lg md:p-7">
+        <span className="inline-block rounded-full border border-gold/60 px-3 py-0.5 text-xs text-gold">{stateLabel[x.status]}</span>
+        <h1 className="break-words text-2xl font-bold !text-white md:text-3xl">{x.title}</h1>
+        <p className="text-sm text-emerald-100"><span className="capitalize">{x.category}</span> · {x.eventDate.split("-").reverse().join("/")}<br />Buka {wib(x.opensAt)}, tutup {wib(x.closesAt)}</p>
+        <div className="flex items-end justify-between gap-2">
+          <p className="text-sm">{count("H")} dari {records.length} peserta hadir</p>
+          <b className="text-4xl text-gold">{rate}</b>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-gold" style={{ width: rate }} /></div>
+        <dl className="grid grid-cols-4 gap-2">
+          {marks.map(([code, label, color]) => (
+            <div key={code} className={`rounded-2xl p-2 text-center ${color}`}>
+              <dt className="text-xs">{label}</dt><dd className="text-xl font-bold">{count(code)}</dd>
+            </div>
+          ))}
+        </dl>
       </header>
 
-      {x.status === "published" && (
-        <label className={`${box} block`}>Link absensi (ketuk untuk menyalin manual)<input readOnly value={link} /></label>
-      )}
+      {x.status === "published" && <ShareLink link={link} title={x.title} />}
 
       <div className="flex flex-wrap gap-2">
         {x.status === "draft" && <form action={publish.bind(null, id)}><button>Terbitkan</button></form>}
@@ -94,33 +97,24 @@ export default async function Page({ params, searchParams }: {
         )}
       </div>
 
-      <dl className="grid grid-cols-4 gap-2">
-        {marks.map(([code, label, color]) => (
-          <div key={code} className={`rounded-2xl p-2 text-center ${color}`}>
-            <dt className="text-xs">{label}</dt>
-            <dd className="text-xl font-bold">{records.filter((p) => p.attendanceStatus === code).length}</dd>
-          </div>
-        ))}
-      </dl>
-
       {(await searchParams).error && <p role="alert" className="text-red-700">Alasan perubahan wajib diisi. Status Izin juga wajib punya alasan izin.</p>}
 
       <section>
         <h2 className="mb-2 font-bold">Peserta ({records.length})</h2>
-        <ul className="grid items-start gap-2 md:grid-cols-2 lg:grid-cols-3">
+        <RecordList>
           {records.map((p) => {
             const m = marks.find(([code]) => code === p.attendanceStatus);
             return (
-              <li key={p.id} className={box}>
+              <li key={p.id} data-search={`${p.participantName} ${p.participantIdentifier}`.toLowerCase()} data-status={p.attendanceStatus ?? "-"} className="card">
                 <details>
-                  <summary className="flex cursor-pointer list-none items-center gap-2">
+                  <summary className="flex cursor-pointer list-none items-center gap-3">
+                    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white">{p.participantName[0]}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{p.participantName}</span>
-                      <span className="block text-xs text-gray-500">{p.participantIdentifier}</span>
+                      <span className="block text-xs text-gray-500">{p.participantIdentifier} · ketuk untuk ubah</span>
                       {p.reason && <span className="block break-words text-xs text-amber-800">{p.reason}</span>}
                     </span>
-                    <span className={`${pill} ${m?.[2] ?? "bg-gray-100 text-gray-600"}`}>{m?.[1] ?? "Kosong"}</span>
-                    <span className="text-xs font-semibold text-emerald-700">Ubah</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${m?.[2] ?? "bg-gray-100 text-gray-600"}`}>{m?.[1] ?? "Kosong"}</span>
                   </summary>
                   <form action={save.bind(null, id, p.id)} className="mt-3 space-y-2 border-t border-emerald-900/10 pt-3">
                     <label className="block">Status<select name="status" defaultValue={p.attendanceStatus ?? ""}>
@@ -135,13 +129,13 @@ export default async function Page({ params, searchParams }: {
               </li>
             );
           })}
-        </ul>
+        </RecordList>
       </section>
 
-      <section className={box}>
-        <h2 className="font-bold">Riwayat perubahan</h2>
+      <details className="card">
+        <summary className="font-bold">Riwayat perubahan <span className="badge">{logs.length}</span></summary>
         {!logs.length && <p className="text-sm text-gray-500">Belum ada perubahan.</p>}
-        <ol className="mt-2 ml-1 space-y-2 border-l-2 border-emerald-200">
+        <ol className="ml-1 mt-2 space-y-2 border-l-2 border-emerald-200">
           {logs.map(({ log, name }) => {
             const before = log.oldValue as { attendanceStatus?: string };
             const after = log.newValue as { attendanceStatus?: string; alasanPerubahan?: string };
@@ -154,7 +148,7 @@ export default async function Page({ params, searchParams }: {
             );
           })}
         </ol>
-      </section>
+      </details>
     </main>
   );
 }

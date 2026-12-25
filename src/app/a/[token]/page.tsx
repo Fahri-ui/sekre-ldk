@@ -7,6 +7,7 @@ import { findByToken, isOpen, submit, wib } from "@/lib/core";
 import s from "../../login/login.module.css";
 import AttendanceFields from "./AttendanceFields";
 import Countdown from "./Countdown";
+import Image from "next/image";
 
 const messages: Record<string, string> = {
   ok: "Absensi tersimpan. Jazakumullahu khairan.", tutup: "Absensi tidak sedang dibuka.",
@@ -47,13 +48,7 @@ export default async function Page({ params, searchParams }: {
       <div className={s.glow} aria-hidden="true" />
       <div className={s.shell}>
         <header className={s.hero}>
-          <svg viewBox="0 0 100 100" className="size-20 text-gold md:size-40" fill="none" stroke="currentColor" aria-hidden="true">
-            <g className={s.spin} style={{ transformOrigin: "50px 50px" }}>
-              <circle cx="50" cy="50" r="47" strokeDasharray="2 4" />
-              <path d="M24 24h52v52H24zM50 13l37 37-37 37-37-37z" />
-            </g>
-            <circle cx="50" cy="50" r="9" fill="currentColor" className={s.pulse} />
-          </svg>
+          <Image src="/logo-ldk.png" alt="Logo LDK" width={600} height={380} priority className={s.logo} />
           <p className={s.tagline}>LDK Uswatun Hasanah</p>
           <h1 className="mt-1 break-words text-2xl font-bold !text-white md:text-3xl">{x?.title ?? "Link tidak ditemukan"}</h1>
           {x && <p className="mt-2 text-sm capitalize text-emerald-100">{x.category}</p>}
